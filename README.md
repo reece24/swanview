@@ -2,10 +2,9 @@
 
 A free, browser-based teaching simulator for the pulmonary artery (Swan-Ganz) catheter.
 
-- **Tracings:** what the RA, RV, PA and wedge waveforms look like and how to tell them apart.
-- **Patients:** float the catheter through different physiology, rhythms and breathing.
+- **Floating the catheter:** what the RA, RV, PA and wedge waveforms look like and how to tell them apart. The balloon inflates by itself while floating; press Wedge to read the PCWP.
 - **Normal values:** pressures, what each number means, and shock profiles.
-- **Abnormal readings:** shock states, post-MI complications, pericardial and valve disease, rhythm, and measurement or catheter problems.
+- **Cases:** shock states, post-MI complications, pericardial and valve disease, rhythm, and measurement or catheter problems, with optional patient settings and a quiz mode.
 
 A second page, `iabp/`, covers the intra-aortic balloon pump: mechanism, the 1:2 tracing, timing errors, position on the film, weaning and troubleshooting.
 

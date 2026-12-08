@@ -162,6 +162,23 @@ input[type=range]{accent-color:var(--accent);height:24px}
 .switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600}
 .switch input{width:20px;height:20px;accent-color:var(--accent)}
 .hint{font-size:13px;color:var(--muted)}
+.guide{list-style:none;margin:0;padding:6px 36px 6px 8px;display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;position:relative;font-size:14px}
+.guide li{flex:1;display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:7px;color:var(--muted);min-width:0}
+.guide li b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);font-family:var(--display);font-size:14px}
+.guide li em{font-style:normal;color:var(--muted)}
+.guide li.now{color:var(--ink);background:var(--surface2)} .guide li.now b{border-color:var(--accent);color:var(--accent)}
+.guide li.done b{background:var(--ok);border-color:var(--ok);color:#fff;font-size:0} .guide li.done b::after{content:"✓";font-size:13px}
+.guide .gclose{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:20px;color:var(--muted);cursor:pointer;padding:2px 6px}
+.tipcard .next{display:block;color:#9fe0c0;margin-top:2px}
+.bstate{font-family:var(--display);font-size:17px;font-weight:600;min-width:7ch}
+.bstate.up{color:var(--danger)}
+.primary:disabled{opacity:.4;cursor:not-allowed}
+.settings summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.settings summary::-webkit-details-marker{display:none}
+.settings summary h2{margin:0} .settings summary::after{content:"›";margin-left:auto;font-size:20px;color:var(--muted);transition:transform .2s}
+.settings[open] summary::after{transform:rotate(90deg)} .settings[open] summary{margin-bottom:10px}
+.settings select{font:inherit;padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+@media (max-width:620px){ .guide{font-size:12.5px;gap:3px;padding-right:30px} .guide li{flex-direction:column;align-items:flex-start;gap:3px;padding:3px 4px} .guide li .opt{display:none} .tabs .tl{display:none} }
 .samples{display:flex;flex-direction:column;gap:3px;font-variant-numeric:tabular-nums;font-size:14px}
 .samples div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:2px}
 ul.tight{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
@@ -261,19 +278,24 @@ footer a{color:var(--accent)}
 
   <div class="layout">
     <div class="stage">
+      <ol class="guide" id="guide" aria-label="Getting started">
+        <li data-g="1"><b>1</b><span>Advance the catheter <em class="opt">(Float it or +5)</em></span></li>
+        <li data-g="2"><b>2</b><span>Watch the tracing change: RA → RV → PA</span></li>
+        <li data-g="3"><b>3</b><span>Press Wedge to read the PCWP</span></li>
+        <button type="button" class="gclose" id="guideClose" aria-label="Hide the guide">×</button>
+      </ol>
       <section class="monitor" aria-label="Bedside monitor">
         <div class="monhead">
           <div class="alarms" id="alarms" aria-live="polite"></div>
           <button class="monbtn" id="btnFreeze" type="button" aria-pressed="false">Freeze</button>
-          <button class="monbtn" id="btnFlush" type="button">Flush</button>
         </div>
         <div class="monbody">
           <canvas id="mon" aria-label="Scrolling ECG, arterial, PA distal and CVP proximal tracings"></canvas>
           <div class="nums">
             <div class="num hr"><div class="lab"><span>HR</span><span>bpm</span></div><div class="val" id="nHR">--</div></div>
             <div class="num art"><div class="lab"><span>ART</span><span>mmHg</span></div><div class="val" id="nART">--</div></div>
-            <div class="num pa"><div class="lab"><span>PA</span><span>mmHg</span></div><div class="val" id="nPA">--</div><div class="ee" id="nEE">EE --</div></div>
-            <div class="num cvp"><div class="lab"><span>CVP</span><span>mmHg</span></div><div class="val" id="nCVP">--</div></div>
+            <div class="num pa"><div class="lab"><span>Tip</span><span id="nTipZ">mmHg</span></div><div class="val" id="nPA">--</div><div class="ee" id="nEE">End-exp --</div></div>
+            <div class="num cvp"><div class="lab"><span>Proximal</span><span id="nProxZ">CVP</span></div><div class="val" id="nCVP">--</div></div>
             <div class="num sp"><div class="lab"><span>SpO₂</span><span>%</span></div><div class="val" id="nSP">--</div></div>
           </div>
         </div>
@@ -285,12 +307,12 @@ footer a{color:var(--accent)}
         <div class="loading3d" id="loading3d">Building anatomy…</div>
         <div class="vtools">
           <div class="vseg" data-key="view" role="group" aria-label="View">
-            <button type="button" data-val="3d">3D</button><button type="button" data-val="ap">AP film</button><button type="button" data-val="lat">Lateral</button>
+            <button type="button" data-val="3d">3D</button><button type="button" data-val="ap">AP film</button>
           </div>
-          <div class="vseg"><button type="button" id="btnLungs" aria-pressed="true">Lungs</button><button type="button" id="btnRecenter">Reset view</button></div>
+          <div class="vseg"><button type="button" id="btnRecenter">Reset view</button></div>
         </div>
         <div class="vinfo">
-          <div class="tipcard"><b id="tipName">Superior vena cava</b><span id="tipSub">Tip 0 cm</span></div>
+          <div class="tipcard"><b id="tipName">Superior vena cava</b><span id="tipSub">Tip 0 cm</span><span class="next" id="tipNext"></span></div>
           <span class="vhint" id="vHint">Drag to rotate · scroll to zoom</span>
         </div>
         <div class="blindcover" id="blindCover" hidden><strong>Fluoroscopy off</strong><span>Find the tip from the tracing alone.</span></div>
@@ -298,7 +320,7 @@ footer a{color:var(--accent)}
       </section>
 
       <section class="ctrl" aria-label="Catheter controls">
-        <span class="lbl">Depth</span>
+        <span class="lbl">Advance</span>
         <div class="rowc">
           <button class="stepbtn" type="button" data-step="-5" aria-label="Withdraw 5 cm">−5</button>
           <button class="stepbtn" type="button" data-step="-1" aria-label="Withdraw 1 cm">−1</button>
@@ -306,29 +328,22 @@ footer a{color:var(--accent)}
           <button class="stepbtn" type="button" data-step="1" aria-label="Advance 1 cm">+1</button>
           <button class="stepbtn" type="button" data-step="5" aria-label="Advance 5 cm">+5</button>
           <input type="range" id="depth" min="0" max="66" step="0.5" value="0" aria-label="Inserted length in cm">
+          <button class="primary" type="button" id="btnFloat2">Float it</button>
         </div>
         <span class="lbl">Balloon</span>
         <div class="rowc">
-          <input type="range" id="balloon" min="0" max="1.5" step="0.25" value="0" aria-label="Balloon volume in mL">
-          <output id="balloonOut" for="balloon">0 mL</output>
-          <button class="small" id="btnDeflate" type="button">Deflate</button>
-          <button class="small" id="btnInflate" type="button">1.5 mL</button>
-        </div>
-        <span class="lbl">Sample</span>
-        <div class="rowc">
-          <button class="small" id="btnSampleD" type="button">Distal port</button>
-          <button class="small" id="btnSampleP" type="button">Proximal port</button>
-          <span class="lastsample" id="lastSample"></span>
+          <span class="bstate" id="balloonOut">Down</span>
+          <button class="primary" id="btnWedge" type="button" disabled>Wedge</button>
+          <span class="hint" id="balloonHint">Inflates by itself to float through the heart.</span>
         </div>
       </section>
     </div>
 
     <div class="panel">
       <nav class="tabs" role="tablist" aria-label="Sections">
-        <button role="tab" type="button" id="tab-tracings" aria-controls="pane-tracings" data-tab="tracings">Tracings</button>
-        <button role="tab" type="button" id="tab-sim" aria-controls="pane-sim" data-tab="sim">Patients</button>
+        <button role="tab" type="button" id="tab-tracings" aria-controls="pane-tracings" data-tab="tracings">Floating<span class="tl"> the catheter</span></button>
         <button role="tab" type="button" id="tab-numbers" aria-controls="pane-numbers" data-tab="numbers">Normal values</button>
-        <button role="tab" type="button" id="tab-abnormal" aria-controls="pane-abnormal" data-tab="abnormal">Abnormal readings</button>
+        <button role="tab" type="button" id="tab-cases" aria-controls="pane-cases" data-tab="cases">Cases</button>
       </nav>
 
       <!-- TRACINGS -->
@@ -349,42 +364,6 @@ footer a{color:var(--accent)}
           <div class="cardhead"><h2>The float</h2><button class="primary" type="button" id="btnFloat">Float it</button></div>
           <p>RA to RV: systolic jumps, diastolic stays low. RV to PA: diastolic steps up and slopes down.</p>
           <div class="refwrap"><canvas class="pullcanvas" id="pullCanvas" aria-label="Continuous tracing from right atrium to wedge"></canvas></div>
-        </section>
-      </section>
-
-      <!-- PATIENTS -->
-      <section role="tabpanel" id="pane-sim" aria-labelledby="tab-sim" class="panel" hidden>
-        <section class="card">
-          <h2>Patient</h2>
-          <div class="chips" data-key="path" id="pathChips" aria-label="Physiology"></div>
-          <div class="note" id="pathNote"></div>
-          <div class="group">
-            <div class="glabel">Rhythm</div>
-            <div class="seg" data-key="rhythm"><button type="button" data-val="sinus">Sinus</button><button type="button" data-val="af">Atrial fibrillation</button><button type="button" data-val="lbbb">LBBB</button></div>
-            <div class="slider"><label for="hr">HR</label><input type="range" id="hr" min="40" max="140" step="1" value="78"><output id="hrOut" for="hr">78</output></div>
-          </div>
-          <div class="group">
-            <div class="glabel">Breathing</div>
-            <div class="seg" data-key="resp"><button type="button" data-val="spont">Quiet</button><button type="button" data-val="labored">Labored</button><button type="button" data-val="vent">Ventilated</button></div>
-            <div class="slider" id="peepRow" hidden><label for="peep">PEEP</label><input type="range" id="peep" min="0" max="20" step="1" value="8"><output id="peepOut" for="peep">8</output></div>
-          </div>
-        </section>
-        <section class="card">
-          <div class="cardhead"><h2>Catheter</h2>
-            <select id="access" aria-label="Access site"><option value="rij">Right IJ</option><option value="lij">Left IJ</option><option value="lsc">Left subclavian</option><option value="fem">Right femoral</option></select>
-          </div>
-          <p class="hint" id="expectTxt"></p>
-          <div class="note" id="zoneNote"><b>Superior vena cava</b><span></span></div>
-          <div class="group" id="sampleGroup" hidden>
-            <div class="glabel">Saturations drawn</div>
-            <div class="samples" id="samples"></div>
-          </div>
-          <label class="switch"><input type="checkbox" id="blind"> Hide the 3D view and quiz me</label>
-          <div id="quiz" hidden class="group">
-            <div class="row idrow"><button type="button" data-id="RA">RA</button><button type="button" data-id="RV">RV</button><button type="button" data-id="PA">PA</button><button type="button" data-id="PCWP">Wedge</button><button type="button" data-id="OTHER">Other</button></div>
-            <div class="feedback" id="feedback" aria-live="polite">Where is the tip?</div>
-          </div>
-          <div class="row"><button class="ghost" type="button" id="btnReset">Start over</button></div>
         </section>
       </section>
 
@@ -477,10 +456,37 @@ footer a{color:var(--accent)}
         </section>
       </section>
 
-      <!-- ABNORMAL READINGS -->
-      <section role="tabpanel" id="pane-abnormal" aria-labelledby="tab-abnormal" class="panel" hidden>
-        <p class="hint" style="margin:0">Open one to load it on the monitor.</p>
+      <!-- CASES -->
+      <section role="tabpanel" id="pane-cases" aria-labelledby="tab-cases" class="panel" hidden>
+        <section class="card">
+          <div class="cardhead"><h2>Cases</h2><button class="ghost" type="button" id="btnQuiz" aria-pressed="false">Quiz me</button></div>
+          <p class="hint" style="margin:0" id="casesHint">Open a case to load it on the monitor. Each one shows the numbers, why they happen and what to do.</p>
+          <div id="quiz" hidden class="group">
+            <p class="hint" style="margin:0">The 3D view is hidden. Move the catheter and name where the tip is from the tracing alone.</p>
+            <div class="row idrow"><button type="button" data-id="RA">RA</button><button type="button" data-id="RV">RV</button><button type="button" data-id="PA">PA</button><button type="button" data-id="PCWP">Wedge</button><button type="button" data-id="OTHER">Other</button></div>
+            <div class="feedback" id="feedback" aria-live="polite">Where is the tip?</div>
+          </div>
+        </section>
         <div id="abnList" class="panel"></div>
+        <details class="card settings">
+          <summary><h2>Patient settings</h2><span class="hint">Rhythm, breathing, access site</span></summary>
+          <div class="group">
+            <div class="glabel">Rhythm</div>
+            <div class="seg" data-key="rhythm"><button type="button" data-val="sinus">Sinus</button><button type="button" data-val="af">Atrial fibrillation</button><button type="button" data-val="lbbb">LBBB</button></div>
+            <div class="slider"><label for="hr">HR</label><input type="range" id="hr" min="40" max="140" step="1" value="78"><output id="hrOut" for="hr">78</output></div>
+          </div>
+          <div class="group">
+            <div class="glabel">Breathing</div>
+            <div class="seg" data-key="resp"><button type="button" data-val="spont">Quiet</button><button type="button" data-val="labored">Labored</button><button type="button" data-val="vent">Ventilated</button></div>
+            <div class="slider" id="peepRow" hidden><label for="peep">PEEP</label><input type="range" id="peep" min="0" max="20" step="1" value="8"><output id="peepOut" for="peep">8</output></div>
+          </div>
+          <div class="group">
+            <div class="glabel">Access site</div>
+            <select id="access" aria-label="Access site"><option value="rij">Right IJ</option><option value="lij">Left IJ</option><option value="lsc">Left subclavian</option><option value="fem">Right femoral</option></select>
+            <p class="hint" id="expectTxt"></p>
+          </div>
+          <div class="row"><button class="ghost" type="button" id="btnReset">Start over</button></div>
+        </details>
       </section>
     </div>
   </div>
@@ -518,9 +524,9 @@ const PATHS={
 };
 const ZONES={
   OUT:{name:"Outside the body",id:"OTHER",note:"The tip has not entered the introducer yet."},
-  SVC:{name:"Superior vena cava",id:"RA",note:"Venous tracing with small a and v waves, the same shape as the RA. From the right IJ the RA is usually reached at 15 to 20 cm. Inflate the balloon (1.5 mL) before you cross the tricuspid valve."},
+  SVC:{name:"Superior vena cava",id:"RA",note:"Venous tracing with small a and v waves, the same shape as the RA. From the right IJ the RA is usually reached at 15 to 20 cm."},
   IVC:{name:"Inferior vena cava",id:"OTHER",note:"A venous tracing that never turns ventricular. From above, no RV tracing by about 40 cm means the catheter went down the IVC or is coiling in the RA. Deflate, withdraw to the RA and re-float."},
-  RA:{name:"Right atrium",id:"RA",note:"Low pressure, usually 2 to 6 mmHg. The a wave follows the P wave; the v wave peaks with the T wave. Balloon up to cross the tricuspid valve."},
+  RA:{name:"Right atrium",id:"RA",note:"Low pressure, usually 2 to 6 mmHg. The a wave follows the P wave; the v wave peaks with the T wave. The balloon goes up here so blood flow carries the tip across the tricuspid valve."},
   CS:{name:"Coronary sinus",id:"OTHER",note:"An odd, partly arterialized tracing and a very low saturation (coronary venous blood). Withdraw to the RA and re-advance, right side up (left side down); fluoroscopy or TEE helps."},
   RV:{name:"Right ventricle",id:"RV",note:"Sharp systolic upstroke, diastolic pressure near zero that slopes up through diastole, no dicrotic notch. Ectopy is common here; keep advancing steadily with the balloon up."},
   PA:{name:"Pulmonary artery",id:"PA",note:"Diastolic pressure steps up from the RV and slopes down, with a dicrotic notch. From the right IJ the PA is usually reached at 40 to 45 cm."},
@@ -531,7 +537,7 @@ const ZONES={
 
 /* ================= STATE ================= */
 const S={path:"normal",access:"rij",rhythm:"sinus",hr:78,resp:"spont",peep:8,damping:"optimal",level:0,pos:"supine",
-  inserted:0,slackRA:0,slackRV:0,balloonV:0,route:"normal",branch:"rll",whip:false,whipAnchor:0,ruptureRisk:false,rupture:false,
+  inserted:0,slackRA:0,slackRV:0,balloonV:0,wedgeOn:false,lastDir:1,route:"normal",branch:"rll",whip:false,whipAnchor:0,ruptureRisk:false,rupture:false,
   chb:false,blind:false,showEE:true,frozen:false,view:"3d"};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const g=(t,c,s)=>{const z=(t-c)/s;return Math.exp(-0.5*z*z);};
@@ -755,8 +761,8 @@ function draw(){
   const chans={
     e:{col:"#3ee08f",lab:"II",map:v=>L.e.top+L.e.h*0.66-v*L.e.h*0.55},
     a:{col:"#ff5a52",lab:"ART 0–"+scale.a,top:scale.a,base:0},
-    d:{col:"#f4d34a",lab:"PA (distal) 0–"+scale.d,top:scale.d,base:0},
-    p:{col:"#4fc3f7",lab:"CVP (proximal) 0–"+scale.p,top:scale.p,base:0}
+    d:{col:"#f4d34a",lab:"Tip (distal port) 0–"+scale.d,top:scale.d,base:0},
+    p:{col:"#4fc3f7",lab:(zoneOf(tipD()-30,false)==="OUT"?"Proximal port: outside the body":"Proximal port (CVP) 0–"+scale.p),top:scale.p,base:0}
   };
   ctx.font="11px 'IBM Plex Mono', monospace"; ctx.textBaseline="middle";
   for(const k of ["a","d","p"]){ const c=chans[k], l=L[k]; c.map=v=>l.top+l.h-(clamp(v,-5,c.top+4)/c.top)*l.h;
@@ -790,9 +796,7 @@ function updateAlarms(){
   if(S.chb) L.push(["HR LOW","red"]);
   if(!S.blind){
     if(zt==="SPWEDGE") L.push(["Wedge tracing, balloon down","amber"]);
-    if(S.slackRA>0.4) L.push(["Coiling in RA · withdraw the loop, inflate, then advance","amber"]);
-    if(S.slackRV>0.4) L.push(["Coiling in RV · withdraw the loop, then advance steadily","amber"]);
-    if(zp==="RV") L.push(["CVP port in RV","amber"]);
+    if(zp==="RV") L.push(["Proximal port in the RV · advance a little","amber"]);
   }
   if(S.balloonV>0 && inflatedSince && (zt==="PCWP"||zt==="OVER") && performance.now()-inflatedSince>15000) L.push(["Balloon up > 15 s","amber"]);
   if(transient && performance.now()<transient.until) L.push([transient.msg,transient.kind]);
@@ -804,13 +808,14 @@ function updateNums(){
   if(seg.length>50){
     const d=stats(seg,"d"), p=stats(seg,"p"), a=stats(seg,"a");
     $("nPA").innerHTML=Math.round(d.s)+"/"+Math.round(d.d)+" <small>("+Math.round(d.m)+")</small>";
-    $("nCVP").textContent=Math.round(p.m);
+    const zp=zoneOf(tipD()-30,false);
+    if(zp==="OUT"){ $("nCVP").innerHTML='–<small> outside</small>'; } else $("nCVP").textContent=Math.round(p.m);
     $("nART").innerHTML=Math.round(a.s)+"/"+Math.round(a.d)+" <small>("+Math.round(a.m)+")</small>";
     autoscale("d",d.s,[40,60,80,100]); autoscale("p",p.s,[20,40,60]); autoscale("a",a.s,[160,200]);
   }
   const vs=V.filter(b=>b.t<=now && b.t>now-6);
   if(vs.length>2){ $("nHR").textContent=Math.round((vs.length-1)/(vs[vs.length-1].t-vs[0].t)*60); }
-  $("nEE").textContent = ee ? "EE "+Math.round(ee.d.s)+"/"+Math.round(ee.d.d)+" ("+Math.round(ee.d.m)+")" : "EE --";
+  $("nEE").textContent = ee ? "End-exp "+Math.round(ee.d.s)+"/"+Math.round(ee.d.d)+" ("+Math.round(ee.d.m)+")" : "End-exp --";
   const sp=PATHS[S.path].sat.art-(S.rupture?10:0); $("nSP").textContent=sp;
 }
 function autoscale(k,mx,steps){
@@ -826,22 +831,39 @@ function syncDepth(){
   const o=off(); $("expectTxt").textContent=`RA ~${18+o} · RV ~${30+o} · PA ~${40+o} · wedge ~${50+o}`;
   syncZone(); if(window.SV3D) SV3D.updateCatheter();
 }
+const SHORT={OUT:"outside",SVC:"SVC",IVC:"IVC",RA:"RA",CS:"coronary sinus",RV:"RV",PA:"PA",PCWP:"wedge",OVER:"overwedged",SPWEDGE:"wedged"};
+function nextStep(zt){
+  const o=off(), r=tipD()-o;
+  switch(zt){
+    case "OUT": return "Next: press Float it, or +5 to advance.";
+    case "SVC": return `Next: advance to the RA (about ${18+o} cm).`;
+    case "IVC": return "Wrong way. Pull back to the RA and advance again.";
+    case "CS": return "In the coronary sinus. Pull back to the RA and advance again.";
+    case "RA": return (S.balloonV>0?"Balloon up. ":"")+`Next: advance about 10 cm to the RV (${30+o} cm).`;
+    case "RV": return `Next: advance about 10 cm to the PA (${42+o} cm). Expect ectopy.`;
+    case "PA": return S.wedgeOn?"Balloon up: floating to wedge…":"Next: press Wedge to read the PCWP.";
+    case "PCWP": return "Wedged. Read at end-expiration, then press Deflate.";
+    case "OVER": return "Overwedged. Deflate now and pull back.";
+    case "SPWEDGE": return "Wedged with the balloon down. Pull back until the PA tracing returns.";
+  } return "";
+}
 function syncZone(){
   const tip=tipD(), zt=zoneOf(tip,true), zp=zoneOf(tip-30,false), z=ZONES[zt];
   let nm=z.name; if((zt==="PCWP"||zt==="SPWEDGE") && S.branch==="ant") nm+=" · anterior RUL branch";
   $("tipName").textContent=S.blind?"Hidden":nm;
-  $("tipSub").textContent=S.blind?"Quiz mode":`Tip ${tip.toFixed(1).replace(".0","")} cm · CVP port: ${ZONES[zp].name.replace("Wedge (PCWP)","PA")}`;
-  $("zoneNote").hidden=S.blind;
-  $("zoneNote").querySelector("b").textContent=nm;
-  $("zoneNote").querySelector("span").textContent=z.note;
+  $("tipSub").textContent=S.blind?"Quiz mode":`Tip ${tip.toFixed(1).replace(".0","")} cm · proximal port: ${ZONES[zp].name.replace("Wedge (PCWP)","PA")}`;
+  $("tipNext").textContent=S.blind?"":nextStep(zt);
+  const where=z=>["PCWP","OVER","SPWEDGE","OUT"].includes(z)?SHORT[z]:"in "+SHORT[z];
+  $("nTipZ").textContent=S.blind?"mmHg":where(zt);
+  $("nProxZ").textContent=S.blind?"mmHg":(zp==="OUT"?"CVP":where(zp));
+  syncBalloonUI(zt); updateGuide(zt);
 }
 function setInserted(nv){
   const max=ACCESS[S.access].max; nv=clamp(Math.round(nv*2)/2,0,max);
   let delta=nv-S.inserted; if(!delta) return;
-  const o=off(), P=S.path;
-  const canTV=()=>S.balloonV>=1 && !(P==="tr" && S.pos!=="leftdown");
-  const canPV=()=>S.balloonV>=1 && !(P==="pah" && S.pos!=="leftup");
-  let warned=false;
+  const o=off();
+  S.lastDir=Math.sign(delta); if(delta>0 && !wedgeTimer) guideDone[1]=true;
+  if(delta<0 && S.wedgeOn && !wedgeTimer){ S.wedgeOn=false; inflatedSince=null; flash("Balloon deflated before pulling back","info"); }
   while(Math.abs(delta)>1e-6){
     const st=Math.sign(delta)*Math.min(0.5,Math.abs(delta)); delta-=st;
     const r=tipD()-o;
@@ -849,44 +871,63 @@ function setInserted(nv){
       S.inserted+=st;
       if(S.slackRV>0){ S.slackRV+=st; continue; }
       if(S.slackRA>0){ S.slackRA+=st; continue; }
-      if(S.route==="normal" || S.access==="fem"){
-        if(r<LM.tv && r+st>LM.tv-0.5 && !canTV()){ S.slackRA+=st; continue; }
-        if(r>=LM.tv && r<LM.pv && r+st>LM.pv-0.5 && !canPV()){ S.slackRV+=st; continue; }
-      }
     } else {
       S.inserted+=st;
       if(S.slackRV>0){ S.slackRV=Math.max(0,S.slackRV+st); continue; }
       if(S.slackRA>0){ S.slackRA=Math.max(0,S.slackRA+st); continue; }
-      const nr=tipD()-o;
-      if(S.balloonV>0 && !warned && ((r>=LM.pv && nr<LM.pv)||(r>=LM.tv && nr<LM.tv))){ flash("Deflate before withdrawing across a valve","amber"); warned=true; }
     }
   }
   const r=tipD()-o;
   if(r<21 && S.route!=="normal") S.route="normal";
   if(r<43 && S.branch!=="rll") S.branch="rll";
   if(S.whip && Math.abs(S.inserted-S.whipAnchor)>=1) S.whip=false;
-  syncDepth();
+  autoBalloon(); syncDepth();
 }
-function setBalloon(v){
-  const prev=S.balloonV; S.balloonV=clamp(v,0,1.5);
-  $("balloon").value=S.balloonV; $("balloonOut").textContent=(S.balloonV?S.balloonV.toFixed(2).replace(/0$/,""):"0")+" mL";
-  if(S.balloonV>0 && prev===0) inflatedSince=performance.now(); if(S.balloonV===0) inflatedSince=null;
-  syncZone(); if(window.SV3D) SV3D.updateCatheter();
+// The balloon inflates by itself while floating from the RA to the PA, and goes down in the PA.
+// The only balloon action left to the learner is Wedge / Deflate.
+function autoBalloon(){
+  const r=tipD()-off(), prev=S.balloonV;
+  let v=0;
+  if(S.wedgeOn) v=1.5;
+  else if(S.lastDir>0 && r>=LM.svcEnd+2 && r<LM.pv+1 && S.access!=="fem") v=1.5;
+  else if(S.lastDir>0 && S.access==="fem" && r>=LM.svcEnd && r<LM.pv+1) v=1.5;
+  S.balloonV=v;
+  if(v>0 && S.wedgeOn && !inflatedSince) inflatedSince=performance.now();
+  if(!S.wedgeOn) inflatedSince=null;
+  if(prev!==v && window.SV3D) SV3D.updateCatheter();
 }
+function syncBalloonUI(zt){
+  const up=S.balloonV>0, inPA=["PA","PCWP","OVER","SPWEDGE"].includes(zt);
+  const bo=$("balloonOut"); bo.textContent=up?"Up · 1.5 mL":"Down"; bo.classList.toggle("up",up);
+  const w=$("btnWedge"); w.disabled=!inPA || !!floatTimer; w.textContent=S.wedgeOn?"Deflate":"Wedge";
+  $("balloonHint").textContent = S.wedgeOn ? (zt==="PCWP"?"Read the wedge at end-expiration, then deflate. Keep it under 15 s.":zt==="OVER"?"Overwedged: deflate now.":"Floating to wedge…")
+    : inPA ? "Down in the PA. Press Wedge to float into wedge position."
+    : up ? "Up, so blood flow carries the tip through the heart."
+    : "Inflates by itself to float through the heart.";
+}
+let wedgeTimer=null;
+function stopWedge(){ if(wedgeTimer){ clearInterval(wedgeTimer); wedgeTimer=null; } }
+function toggleWedge(){
+  stopWedge();
+  if(S.wedgeOn){ S.wedgeOn=false; autoBalloon(); syncZone(); return; }
+  S.wedgeOn=true; autoBalloon(); syncZone();
+  const done=()=>{ const z=zoneOf(tipD(),true); return z==="PCWP"||z==="OVER"; };
+  if(done()) return;
+  wedgeTimer=setInterval(()=>{
+    if(S.frozen) return;
+    if(done() || tipD()-off()>=54 || S.inserted>=ACCESS[S.access].max){ stopWedge(); syncZone(); return; }
+    S.inserted+=0.5; autoBalloon(); syncDepth();
+  },220);
+}
+$("btnWedge").addEventListener("click",toggleWedge);
 $("depth").addEventListener("input",e=>setInserted(parseFloat(e.target.value)));
 document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>setInserted(S.inserted+parseFloat(b.dataset.step))));
-$("balloon").addEventListener("input",e=>setBalloon(parseFloat(e.target.value)));
-$("btnDeflate").addEventListener("click",()=>setBalloon(0));
-$("btnInflate").addEventListener("click",()=>setBalloon(1.5));
-$("access").addEventListener("change",e=>{ S.access=e.target.value; S.inserted=0; S.slackRA=0; S.slackRV=0; S.route="normal"; S.branch="rll"; setBalloon(0); syncDepth(); if(window.SV3D) SV3D.rebuildPath(); });
+$("access").addEventListener("change",e=>{ S.access=e.target.value; S.inserted=0; S.slackRA=0; S.slackRV=0; S.route="normal"; S.branch="rll"; S.wedgeOn=false; stopWedge(); autoBalloon(); syncDepth(); if(window.SV3D) SV3D.rebuildPath(); });
+$("btnQuiz").addEventListener("click",()=>{ S.blind=!S.blind; syncControls(); });
 $("btnFreeze").addEventListener("click",()=>{ S.frozen=!S.frozen; $("btnFreeze").setAttribute("aria-pressed",S.frozen); $("btnFreeze").textContent=S.frozen?"Resume":"Freeze"; });
-$("btnFlush").addEventListener("click",()=>{ if(S.frozen) return; flushUntil=sampleT+0.35; flushIgnoreUntil=sampleT+1.8; });
-$("blind").addEventListener("change",e=>{ S.blind=e.target.checked; syncControls(); });
 $("hr").addEventListener("input",e=>{ S.hr=parseInt(e.target.value,10); syncControls(); rhythmChanged(); });
 $("peep").addEventListener("input",e=>{ S.peep=parseInt(e.target.value,10); syncControls(); });
 
-const pathChips=$("pathChips");
-for(const [k,p] of Object.entries(PATHS)){ const b=document.createElement("button"); b.type="button"; b.dataset.val=k; b.textContent=p.label; pathChips.appendChild(b); }
 document.querySelectorAll("[data-key]").forEach(group=>{
   group.addEventListener("click",e=>{ const b=e.target.closest("button[data-val]"); if(!b) return;
     const key=group.dataset.key; let val=b.dataset.val; if(key==="level") val=parseInt(val,10);
@@ -896,28 +937,14 @@ document.querySelectorAll("[data-key]").forEach(group=>{
     if(key==="view" && window.SV3D) SV3D.setView(val);
     syncControls(); });
 });
-const PATH_NOTES={
-  normal:"RA 2–6, PA 25/11, wedge about 8, output about 5 L/min, SvO₂ about 72%.",
-  lvshock:"Low output, high wedge (about 26), high SVR, SvO₂ about 50%: LV pump failure.",
-  mr:"Wedge with giant v waves (peak about 50) and a PA v-wave bump. Read the wedge at the a wave.",
-  vsr:"Left-to-right shunt at the ventricular level: RA saturation about 55%, PA about 76%.",
-  rvmi:"RA about 17, wedge about 14, PA 24/16: RA:PCWP above 0.8 and PAPi under 0.9.",
-  tr:"Large c–v wave on the RA with a steep y descent; hard to float across the valve.",
-  pah:"PA about 78/32 with a normal wedge: precapillary pulmonary hypertension, giant RA a wave.",
-  tamp:"Diastolic pressures equalize near 18–20, blunted y descent, pulsus paradoxus on the arterial line.",
-  constr:"RV dip-and-plateau, prominent x and y descents, RA fails to fall with inspiration.",
-  hypo:"Low filling pressures everywhere, tachycardia, low output.",
-  sepsis:"High output, low SVR, SvO₂ about 80%, normal filling pressures: distributive shock.",
-  ards:"Normal heart on high PEEP: try a non-dependent branch to see a non-zone-3 wedge."
-};
 function syncControls(){
   document.querySelectorAll("[data-key]").forEach(group=>{ const key=group.dataset.key;
     group.querySelectorAll("button[data-val]").forEach(b=>b.setAttribute("aria-pressed",String(String(S[key])===b.dataset.val))); });
   $("hr").value=S.hr; $("hrOut").textContent=S.hr;
   $("peepRow").hidden=S.resp!=="vent"; $("peep").value=S.peep; $("peepOut").textContent=S.peep;
-  $("blind").checked=S.blind; $("blindCover").hidden=!S.blind; $("quiz").hidden=!S.blind;
+  $("btnQuiz").setAttribute("aria-pressed",String(S.blind)); $("btnQuiz").textContent=S.blind?"Stop quiz":"Quiz me";
+  $("blindCover").hidden=!S.blind; $("quiz").hidden=!S.blind;
   $("access").value=S.access;
-  $("pathNote").textContent=PATH_NOTES[S.path]||"";
   syncZone();
 }
 document.querySelectorAll(".idrow button").forEach(b=>b.addEventListener("click",()=>{
@@ -925,33 +952,14 @@ document.querySelectorAll(".idrow button").forEach(b=>b.addEventListener("click"
   if(b.dataset.id===z.id){ fb.className="feedback good"; fb.textContent="Correct: "+z.name+". "+z.note; }
   else { fb.className="feedback bad"; fb.textContent="Not quite. Check the diastolic pressure, whether it slopes up or down, a dicrotic notch, and where the waves fall against the ECG."; }
 }));
-let samples=[];
-function satFor(z){
-  const s=PATHS[S.path].sat;
-  switch(z){ case "SVC": return s.svc; case "IVC": return Math.min(s.svc+5,85); case "RA": return s.ra; case "CS": return 36;
-    case "RV": return s.rv; case "PA": return s.pa; case "PCWP": case "SPWEDGE": case "OVER": return Math.min(99,s.art-1); default: return null; }
-}
-function takeSample(port){
-  const d= port==="distal"?tipD():tipD()-30; const z=zoneOf(d,port==="distal");
-  if(z==="OUT"){ flash("That port is outside the patient","info"); return; }
-  const v=satFor(z)+Math.round((Math.random()-0.5)*2);
-  samples.unshift({port,z,v}); samples=samples.slice(0,6);
-  $("lastSample").textContent=`${port==="distal"?"Distal":"Proximal"}: ${v}%`+(S.blind?"":` (${ZONES[z].name})`);
-  if(port==="distal" && (z==="PCWP"||z==="OVER"||z==="SPWEDGE")) flash("Wedged sample: arterialized, not mixed venous","amber",5000);
-  $("sampleGroup").hidden=false;
-  $("samples").innerHTML=samples.map(s=>`<div><span>${s.port==="distal"?"Distal":"Proximal"} port${S.blind?"":" · "+ZONES[s.z].name}</span><b>${s.v}%</b></div>`).join("");
-}
-$("btnSampleD").addEventListener("click",()=>takeSample("distal"));
-$("btnSampleP").addEventListener("click",()=>takeSample("proximal"));
-
 function applyState(o){
   const base={path:"normal",access:"rij",rhythm:"sinus",resp:"spont",peep:8,damping:"optimal",level:0,pos:"supine",
-    inserted:0,slackRA:0,slackRV:0,balloonV:0,route:"normal",branch:"rll",whip:false,ruptureRisk:false,rupture:false,chb:false};
-  Object.assign(S,base,o); S.hr=o.hr||PATHS[S.path].hr; S.whipAnchor=S.inserted;
-  transient=null; overStart=null; fD=makeFilter(); fP=makeFilter(); fA=makeFilter(); ee=null; samples=[];
-  $("samples").innerHTML=""; $("sampleGroup").hidden=true; $("lastSample").textContent="";
+    inserted:0,slackRA:0,slackRV:0,balloonV:0,wedgeOn:false,lastDir:1,route:"normal",branch:"rll",whip:false,ruptureRisk:false,rupture:false,chb:false};
+  stopWedge(); Object.assign(S,base,o);
+  S.wedgeOn = (o.balloonV>0) && (S.inserted-off()>=LM.pv); S.hr=o.hr||PATHS[S.path].hr; S.whipAnchor=S.inserted;
+  transient=null; overStart=null; fD=makeFilter(); fP=makeFilter(); fA=makeFilter(); ee=null;
   resetRhythm(sampleT);
-  const v=S.balloonV; S.balloonV=-1; setBalloon(v);
+  inflatedSince=null; autoBalloon();
   syncControls(); syncDepth(); if(window.SV3D) SV3D.rebuildPath();
 }
 /* ================= ABNORMAL READINGS ================= */
@@ -1029,7 +1037,7 @@ const ABN=[
   {id:"damped",grp:4,title:"Overdamped line",sign:"Rounded trace, no notch, narrow pulse pressure",set:{inserted:44,damping:"over"},
    nums:[["Systolic","falsely low","lo"],["Diastolic","falsely high","hi"],["Mean","accurate",""]],
    why:"Air, clot, kinks or a soft pressure bag absorb the pressure wave.",
-   todo:"Fast-flush test (press Flush): an overdamped line drifts back with no ringing. Fix the line before trusting the numbers.",src:["ibcc","litflMeas"]},
+   todo:"Fast-flush test: an overdamped line drifts back with no ringing (a well-tuned one rings once or twice). Fix the line before trusting the numbers.",src:["ibcc","litflMeas"]},
   {id:"level",grp:4,title:"Transducer off level",sign:"Every pressure shifted by the same amount",set:{inserted:44,level:10},
    nums:[["Error","~7 per 10 cm","hi"]],
    why:"A transducer 10 cm below the heart adds about 7 mmHg to every reading (above it subtracts).",
@@ -1211,7 +1219,6 @@ window.SV3D=(function(){
     $("vHint").textContent = v==="lat" ? "Yellow line: left atrial level. A zone 3 tip sits at or behind it." : v==="ap" ? "AP film: target the main or proximal interlobar PA, within 1–2 cm of the mediastinal edge" : "Drag to rotate · scroll or pinch to zoom";
     labelsVisible=!xray; updateCatheter();
   }
-  $("btnLungs").addEventListener("click",()=>{ lungsOn=!lungsOn; $("btnLungs").setAttribute("aria-pressed",lungsOn); G.lung.visible=xray||lungsOn; });
   const LABELS=Object.entries(ANAT.labels);
   const labelEls=LABELS.map(([t])=>{ const s=document.createElement("span"); s.className="vlabel"; s.textContent=t; $("labels").appendChild(s); return s; });
   const pts=new Map(); let drag=null, pinch0=null;
@@ -1237,10 +1244,10 @@ window.SV3D=(function(){
 })();
 
 /* ================= TABS ================= */
-const TABS=["tracings","sim","numbers","abnormal"];
+const TABS=["tracings","numbers","cases"];
 let currentTab="tracings";
 function setTab(t){
-  if(!TABS.includes(t)) t="tracings"; currentTab=t;
+  if(t==="sim"||t==="abnormal") t="cases"; if(!TABS.includes(t)) t="tracings"; currentTab=t;
   for(const k of TABS){ $("tab-"+k).setAttribute("aria-selected",String(k===t)); $("tab-"+k).tabIndex=k===t?0:-1; $("pane-"+k).hidden=k!==t; }
   try{ localStorage.setItem("swanview-tab",t); }catch(e){}
   requestAnimationFrame(()=>{ if(t==="tracings"){ drawRef(); drawPull(); } });
@@ -1255,7 +1262,7 @@ const STOPS=[
   {id:"RA",label:"RA",sub:"~18 cm",set:{inserted:21,balloonV:0},title:"Right atrium",
    facts:[["Mean","2–6 mmHg"],["Depth (R IJ)","15–20 cm"],["Waves","a, c, v"]],
    waves:[["a","Atrial contraction. Follows the P wave, within the PR interval."],["c","Tricuspid valve bulging back as the RV starts to contract, at the end of the QRS. Often small."],["x","Atrial relaxation and the valve plane pulled down during ventricular systole, before the T wave."],["v","Atrial filling against the closed tricuspid valve. Peaks just after the T wave."],["y","The tricuspid valve opens and the atrium empties into the RV, before the next P wave."]],
-   tell:"Low pressure with two small humps per beat. Inflate the balloon (1.5 mL) here, before crossing the tricuspid valve."},
+   tell:"Low pressure with two small humps per beat. The balloon goes up (1.5 mL) here, so blood flow carries the tip across the tricuspid valve."},
   {id:"RV",label:"RV",sub:"~30 cm",set:{inserted:31,balloonV:1.5},title:"Right ventricle",
    facts:[["Systolic","15–30 mmHg"],["End-diastolic","2–8 mmHg"],["Depth (R IJ)","30–35 cm"]],
    waves:[["Upstroke","Sharp rise just after the QRS as the RV contracts."],["Peak","Systolic pressure, about equal to PA systolic (no pulmonic stenosis)."],["Dip","Pressure falls to near zero in early diastole."],["Rise","Diastolic pressure slopes up as the RV fills; a small atrial kick at the end."],["EDP","End-diastolic pressure, read just before the next upstroke; normally close to RA pressure."]],
@@ -1348,19 +1355,34 @@ function drawPull(){
   });
 }
 let floatTimer=null;
-function stopFloat(){ if(floatTimer){ clearInterval(floatTimer); floatTimer=null; $("btnFloat").textContent="Float it"; } }
-$("btnFloat").addEventListener("click",()=>{
+function stopFloat(){ if(floatTimer){ clearInterval(floatTimer); floatTimer=null; for(const id of ["btnFloat","btnFloat2"]) $(id).textContent="Float it"; syncZone(); } }
+function startFloat(){
   if(floatTimer){ stopFloat(); return; }
-  clearCase(); applyState({path:S.path,inserted:16,balloonV:0}); $("btnFloat").textContent="Stop";
-  let phase=0;
+  stopWedge(); clearCase();
+  const r=tipD()-off();
+  if(r>=LM.pv+3 || r<LM.svcEnd-2 || S.wedgeOn) applyState({path:S.path,access:S.access,rhythm:S.rhythm,resp:S.resp,peep:S.peep,inserted:14+off()});
+  for(const id of ["btnFloat","btnFloat2"]) $(id).textContent="Stop";
   floatTimer=setInterval(()=>{
     if(S.frozen) return;
-    if(phase===0){ if(S.inserted<20) setInserted(S.inserted+0.5); else { setBalloon(1.5); phase=1; } return; }
-    const z=zoneOf(tipD(),true);
-    if(z==="PCWP"||z==="OVER"||S.inserted>=60){ stopFloat(); flash("Wedged: read it, then deflate","info",5000); return; }
+    if(tipD()-off()>=LM.pv+3){ stopFloat(); S.lastDir=-1; autoBalloon(); syncZone(); flash("In the PA, balloon down. Press Wedge.","info",5000); return; }
     setInserted(S.inserted+0.5);
-  },260);
-});
+  },240);
+  syncZone();
+}
+$("btnFloat").addEventListener("click",startFloat);
+$("btnFloat2").addEventListener("click",startFloat);
+/* ================= GUIDE ================= */
+const guideDone={1:false,2:false,3:false};
+let guideOff=false; try{ guideOff=localStorage.getItem("swanview-guide")==="off"; }catch(e){}
+function updateGuide(zt){
+  const g=$("guide"); if(!g) return; g.hidden=guideOff; if(guideOff) return;
+  const r=tipD()-off();
+  if(guideDone[1] && (zt==="PA"||zt==="PCWP")) guideDone[2]=true;
+  if(guideDone[2] && zt==="PCWP" && S.wedgeOn) guideDone[3]=true;
+  let now=0; for(const k of [1,2,3]) if(!guideDone[k]){ now=k; break; }
+  g.querySelectorAll("li").forEach(li=>{ const k=+li.dataset.g; li.classList.toggle("done",guideDone[k]); li.classList.toggle("now",k===now); });
+}
+$("guideClose").addEventListener("click",()=>{ guideOff=true; try{ localStorage.setItem("swanview-guide","off"); }catch(e){} $("guide").hidden=true; onResize(); });
 /* ================= BOOT ================= */
 let tick=0;
 function frame(ts){
@@ -1382,9 +1404,9 @@ if(window.ResizeObserver){ new ResizeObserver(onResize).observe($("viewer")); }
   applyState(Object.assign({path:"normal"},STOPS[0].set));
   if(window.SV3D) SV3D.setView("3d");
   syncControls(); renderStop();
-  if(ABN.some(x=>x.id===h)){ setTab("abnormal"); openAbnormal(h,false); }
-  else if(TABS.includes(h)) setTab(h);
-  else if(PATHS[h]){ applyState({path:h,inserted:44}); setTab("sim"); }
+  if(ABN.some(x=>x.id===h)){ setTab("cases"); openAbnormal(h,false); }
+  else if(TABS.includes(h)||h==="sim"||h==="abnormal") setTab(h);
+  else if(PATHS[h]){ applyState({path:h,inserted:44}); setTab("cases"); }
   else setTab(tab||"tracings");
   onResize(); requestAnimationFrame(frame);
 })();

@@ -132,6 +132,16 @@ input[type=range]{accent-color:var(--accent);height:24px}
 .switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600}
 .switch input{width:20px;height:20px;accent-color:var(--accent)}
 .hint{font-size:13px;color:var(--muted)}
+.guide{list-style:none;margin:0;padding:6px 36px 6px 8px;display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;position:relative;font-size:14px}
+.guide li{flex:1;display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:7px;color:var(--muted);min-width:0}
+.guide li b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);font-family:var(--display);font-size:14px}
+.guide li em{font-style:normal;color:var(--muted)}
+.guide li.now{color:var(--ink);background:var(--surface2)} .guide li.now b{border-color:var(--accent);color:var(--accent)}
+.guide li.done b{background:var(--ok);border-color:var(--ok);color:#fff;font-size:0} .guide li.done b::after{content:"✓";font-size:13px}
+.guide .gclose{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:20px;color:var(--muted);cursor:pointer;padding:2px 6px}
+.guide li{cursor:pointer}
+.ctrl .full{grid-column:1/-1;margin:0}
+@media (max-width:620px){ .guide{font-size:12.5px;gap:3px;padding-right:30px} .guide li{flex-direction:column;align-items:flex-start;gap:3px;padding:3px 4px} .guide li .opt{display:none} }
 .samples{display:flex;flex-direction:column;gap:3px;font-variant-numeric:tabular-nums;font-size:14px}
 .samples div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:2px}
 ul.tight{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
@@ -275,6 +285,12 @@ footer a{color:var(--accent)}
 
   <div class="layout">
     <div class="stage">
+      <ol class="guide" id="guide" aria-label="Getting started">
+        <li data-g="how" role="button" tabindex="0"><b>1</b><span>Read the 1:2 tracing</span></li>
+        <li data-g="timing" role="button" tabindex="0"><b>2</b><span>Try the timing errors</span></li>
+        <li data-g="position" role="button" tabindex="0"><b>3</b><span>Check the position</span></li>
+        <button type="button" class="gclose" id="guideClose" aria-label="Hide the guide">×</button>
+      </ol>
       <section class="monitor" aria-label="Balloon pump console">
         <div class="monhead">
           <div class="alarms" id="alarms" aria-live="polite"></div>
@@ -316,6 +332,7 @@ footer a{color:var(--accent)}
         <div class="rowc"><input type="range" id="infl" min="-150" max="200" step="10" value="0" aria-label="Inflation timing relative to the dicrotic notch, ms"><output id="inflOut">at notch</output></div>
         <span class="lbl">Deflate</span>
         <div class="rowc"><input type="range" id="defl" min="-300" max="250" step="10" value="0" aria-label="Deflation timing relative to the next systole, ms"><output id="deflOut">just before systole</output></div>
+        <p class="hint full">Slide inflate or deflate away from 0 to make a timing error; 0 is correct timing.</p>
         <span class="lbl">Position</span>
         <div class="rowc"><div class="seg" data-key="pos"><button type="button" data-val="ok">Correct</button><button type="button" data-val="high">Too high</button><button type="button" data-val="low">Too low</button></div></div>
       </section>
@@ -910,10 +927,18 @@ const TABS=["how","timing","position","care"]; let currentTab="how";
 function setTab(t){ if(!TABS.includes(t)) t="how"; currentTab=t;
   for(const k of TABS){ $("tab-"+k).setAttribute("aria-selected",String(k===t)); $("tab-"+k).tabIndex=k===t?0:-1; $("pane-"+k).hidden=k!==t; }
   try{ localStorage.setItem("swanview-iabp-tab",t); }catch(e){}
+  updateGuide();
   requestAnimationFrame(()=>{ if(t==="how") drawStatic($("howCanvas"),{},{marks:true}); renderLists(); if(t==="timing") renderPractice(); });
 }
 document.querySelectorAll(".tabs [data-tab]").forEach(b=>{ b.addEventListener("click",()=>setTab(b.dataset.tab));
   b.addEventListener("keydown",e=>{ if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft") return; const i=TABS.indexOf(b.dataset.tab); const n=TABS[(i+(e.key==="ArrowRight"?1:TABS.length-1))%TABS.length]; setTab(n); $("tab-"+n).focus(); }); });
+const seen=new Set(); let guideOff=false; try{ guideOff=localStorage.getItem("swanview-iabp-guide")==="off"; }catch(e){}
+function updateGuide(){ const g=$("guide"); g.hidden=guideOff; if(guideOff) return;
+  g.querySelectorAll("li").forEach(li=>{ const k=li.dataset.g; li.classList.toggle("now",k===currentTab); li.classList.toggle("done",seen.has(k)&&k!==currentTab); });
+  seen.add(currentTab); }
+$("guide").addEventListener("click",e=>{ const li=e.target.closest("li[data-g]"); if(li) setTab(li.dataset.g); });
+$("guide").addEventListener("keydown",e=>{ const li=e.target.closest("li[data-g]"); if(li&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); setTab(li.dataset.g); } });
+$("guideClose").addEventListener("click",e=>{ e.stopPropagation(); guideOff=true; try{ localStorage.setItem("swanview-iabp-guide","off"); }catch(err){} $("guide").hidden=true; window.dispatchEvent(new Event("resize")); });
 let tick=0;
 function frame(ts){
   if(lastFrame===null) lastFrame=ts; let dt=(ts-lastFrame)/1000; lastFrame=ts; if(dt>0.1) dt=0.1;
